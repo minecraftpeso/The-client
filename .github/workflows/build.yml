@@ -1,0 +1,38 @@
+name: Build BedrockTools
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "BedrockTools_with_Baritone_1.26.70_FIXED_source - Copy.zip"
+      - ".github/workflows/build.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract source
+        run: unzip -q "BedrockTools_with_Baritone_1.26.70_FIXED_source - Copy.zip"
+
+      - name: Setup xmake
+        uses: xmake-io/github-action-setup-xmake@v1
+
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28c
+
+      - name: Build and package
+        working-directory: BedrockTools
+        run: |
+          xmake f -y -p android -a arm64-v8a -m release --ndk="${{ steps.ndk.outputs.ndk-path }}"
+          xmake -y
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BedrockTools-mcmod
+          path: BedrockTools/build/android/arm64-v8a/release/BedrockTools.mcmod
+          if-no-files-found: error
